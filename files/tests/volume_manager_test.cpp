@@ -9,13 +9,13 @@
 #include <thread>
 
 #include "base/event_loop.h"
-#include "cutefish/files/volume_manager.h"
+#include "titanium/files/volume_manager.h"
 #include "testing.h"
 
-using namespace cutefish;
-using namespace cutefish::base;
-using namespace cutefish::base::dbus;
-using namespace cutefish::files;
+using namespace titanium;
+using namespace titanium::base;
+using namespace titanium::base::dbus;
+using namespace titanium::files;
 using namespace std::chrono_literals;
 using Interfaces = VolumeManager::Interfaces;
 

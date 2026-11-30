@@ -4,13 +4,13 @@
 #include <endian.h>
 #include <gtest/gtest.h>
 
-#include "cutefish/networkmanager/ip_utils.h"
-#include "cutefish/networkmanager/variants.h"
+#include "titanium/networkmanager/ip_utils.h"
+#include "titanium/networkmanager/variants.h"
 
-using namespace cutefish::networkmanager;
-using cutefish::base::dbus::Variant;
-using cutefish::base::dbus::VariantMap;
-using namespace cutefish::networkmanager::variants;
+using namespace titanium::networkmanager;
+using titanium::base::dbus::Variant;
+using titanium::base::dbus::VariantMap;
+using namespace titanium::networkmanager::variants;
 
 static Variant addresses(const std::vector<std::pair<std::string, uint32_t>>& entries)
 {

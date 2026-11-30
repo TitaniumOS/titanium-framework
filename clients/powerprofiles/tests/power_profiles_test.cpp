@@ -9,12 +9,12 @@
 #include <thread>
 
 #include "base/event_loop.h"
-#include "cutefish/powerprofiles/power_profiles.h"
+#include "titanium/powerprofiles/power_profiles.h"
 
-using namespace cutefish;
-using namespace cutefish::base;
-using namespace cutefish::base::dbus;
-using namespace cutefish::powerprofiles;
+using namespace titanium;
+using namespace titanium::base;
+using namespace titanium::base::dbus;
+using namespace titanium::powerprofiles;
 using namespace std::chrono_literals;
 
 namespace {

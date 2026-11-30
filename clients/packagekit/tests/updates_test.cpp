@@ -14,13 +14,13 @@
 #include <vector>
 
 #include "base/event_loop.h"
-#include "cutefish/packagekit/installer.h"
-#include "cutefish/packagekit/updates.h"
+#include "titanium/packagekit/installer.h"
+#include "titanium/packagekit/updates.h"
 
-using namespace cutefish;
-using namespace cutefish::base;
-using namespace cutefish::base::dbus;
-using namespace cutefish::packagekit;
+using namespace titanium;
+using namespace titanium::base;
+using namespace titanium::base::dbus;
+using namespace titanium::packagekit;
 using namespace std::chrono_literals;
 
 namespace {
