@@ -36,7 +36,8 @@ constexpr uint32_t kStatusDownload = 8;
 constexpr uint32_t kStatusInstall = 9;
 constexpr uint32_t kStatusWaitingForAuth = 28;
 
-using PackageEntry = std::tuple<uint32_t, std::string, std::string>;
+// PackageKit 1.3's Packages entries: info, severity, id, summary.
+using PackageEntry = std::tuple<uint32_t, uint32_t, std::string, std::string>;
 
 // PackageKit on a connection of its own on the test's loop, so every call
 // crosses the bus: the daemon and the transactions it creates.
@@ -142,7 +143,7 @@ private:
         object->addProperty("Percentage", [this, path] { return m_transactions[path].percentage; });
         object->addProperty("AllowCancel", [this, path] { return m_transactions[path].allowCancel; });
         object->addProperty("TransactionFlags", [] { return uint64_t(1) << 1; });
-        object->addSignal("Packages", "a(uss)");
+        object->addSignal("Packages", "a(uuss)");
         object->addSignal("ErrorCode", "us");
         object->addSignal("Finished", "uu");
         object->addMethod("SetHints", [this](const std::vector<std::string>& list) { hints.push_back(list); });
@@ -252,9 +253,9 @@ protected:
         m_fake = std::make_unique<FakePackageKit>(m_loop);
         ASSERT_TRUE(m_fake->registerService());
         m_fake->updates = {
-            {5, "tzdata;2026f-0+deb13u1;all;debian-stable-updates", "time zone and daylight-saving time data"},
-            {9, "linux-image-amd64;6.12.99-1;amd64;debian-stable", "Linux for 64-bit PCs"},
-            {(6 << 16) | 8, "openssl;3.5.4-1~deb13u2;amd64;debian-security", "Secure Sockets Layer toolkit"},
+            {5, 0, "tzdata;2026f-0+deb13u1;all;debian-stable-updates", "time zone and daylight-saving time data"},
+            {9, 0, "linux-image-amd64;6.12.99-1;amd64;debian-stable", "Linux for 64-bit PCs"},
+            {8, 6, "openssl;3.5.4-1~deb13u2;amd64;debian-security", "Secure Sockets Layer toolkit"},
         };
     }
 
@@ -486,7 +487,7 @@ TEST_F(UpdatesTest, AFailedBackgroundCheckChangesNothing)
 
     // One that goes through shows its result without passing through Checking.
     m_fake->refreshError.reset();
-    m_fake->updates.push_back({5, "zstd;1.5.7+dfsg-1;amd64;debian-stable", "fast lossless compression"});
+    m_fake->updates.push_back({5, 0, "zstd;1.5.7+dfsg-1;amd64;debian-stable", "fast lossless compression"});
     updates.checkInBackground();
     ASSERT_TRUE(waitFor([&] { return finished.size() == 2; }));
     EXPECT_TRUE(finished[1]);
@@ -512,7 +513,7 @@ using InstallerTest = UpdatesTest;
 
 TEST_F(InstallerTest, InstallsAPackageTheListsKnow)
 {
-    m_fake->known = {{2, "zsh;5.9-8;all;debian-stable-main", "shell with lots of features"}};
+    m_fake->known = {{2, 0, "zsh;5.9-8;all;debian-stable-main", "shell with lots of features"}};
     m_fake->holdUpdate = true;
     Installer installer(bus());
     installer.install("zsh");
@@ -558,8 +559,8 @@ TEST_F(InstallerTest, InstallsOnlyThePackageOfThisArchitecture)
 #else
     GTEST_SKIP();
 #endif
-    m_fake->known = {{2, "zsh;5.9-8;" + foreign + ";debian-stable-main", "shell with lots of features"},
-                     {2, "zsh;5.9-8;" + native + ";debian-stable-main", "shell with lots of features"}};
+    m_fake->known = {{2, 0, "zsh;5.9-8;" + foreign + ";debian-stable-main", "shell with lots of features"},
+                     {2, 0, "zsh;5.9-8;" + native + ";debian-stable-main", "shell with lots of features"}};
     m_fake->holdUpdate = true;
     Installer installer(bus());
     installer.install("zsh");
@@ -569,7 +570,7 @@ TEST_F(InstallerTest, InstallsOnlyThePackageOfThisArchitecture)
 
 TEST_F(InstallerTest, AnInstalledPackageIsInstalledAtOnce)
 {
-    m_fake->known = {{1, "zsh;5.9-8;all;installed:debian-stable-main", "shell with lots of features"}};
+    m_fake->known = {{1, 0, "zsh;5.9-8;all;installed:debian-stable-main", "shell with lots of features"}};
     Installer installer(bus());
     installer.install("zsh");
     ASSERT_TRUE(waitFor([&] { return installer.state() == Installer::State::Installed; }));
@@ -578,7 +579,7 @@ TEST_F(InstallerTest, AnInstalledPackageIsInstalledAtOnce)
 
 TEST_F(InstallerTest, FetchesTheListsOnceForAnUnknownName)
 {
-    m_fake->afterRefresh = {{2, "zsh;5.9-8;all;debian-stable-main", "shell with lots of features"}};
+    m_fake->afterRefresh = {{2, 0, "zsh;5.9-8;all;debian-stable-main", "shell with lots of features"}};
     Installer installer(bus());
     installer.install("zsh");
     ASSERT_TRUE(waitFor([&] { return installer.state() == Installer::State::Installed; }));
@@ -595,7 +596,7 @@ TEST_F(InstallerTest, ANameNoSourceHasIsUnavailable)
 
     // A later install starts over.
     m_fake->calls.clear();
-    m_fake->known = {{2, "zsh;5.9-8;all;debian-stable-main", "shell with lots of features"}};
+    m_fake->known = {{2, 0, "zsh;5.9-8;all;debian-stable-main", "shell with lots of features"}};
     installer.install("zsh");
     ASSERT_TRUE(waitFor([&] { return installer.state() == Installer::State::Installed; }));
 }
@@ -611,7 +612,7 @@ TEST_F(InstallerTest, AFailedFetchIsAnError)
 
 TEST_F(InstallerTest, ADismissedPasswordPromptOrAStopIsIdleAgain)
 {
-    m_fake->known = {{2, "zsh;5.9-8;all;debian-stable-main", "shell with lots of features"}};
+    m_fake->known = {{2, 0, "zsh;5.9-8;all;debian-stable-main", "shell with lots of features"}};
     m_fake->refuseAuthorization = true;
     Installer installer(bus());
     installer.install("zsh");
@@ -630,7 +631,7 @@ TEST_F(InstallerTest, ADismissedPasswordPromptOrAStopIsIdleAgain)
 
 TEST_F(InstallerTest, NothingStopsItWhileThePasswordIsAskedFor)
 {
-    m_fake->known = {{2, "zsh;5.9-8;all;debian-stable-main", "shell with lots of features"}};
+    m_fake->known = {{2, 0, "zsh;5.9-8;all;debian-stable-main", "shell with lots of features"}};
     m_fake->holdAuthorization = true;
     m_fake->holdUpdate = true;
     Installer installer(bus());

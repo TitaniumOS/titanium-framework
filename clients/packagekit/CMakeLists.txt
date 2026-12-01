@@ -1,6 +1,6 @@
 titanium_add_client(packagekit TARGET PackageKitClient
-    SOURCES installer.cpp transaction.cpp updates.cpp
-    HEADERS installer.h transaction.h updates.h
+    SOURCES catalog.cpp installer.cpp operation.cpp transaction.cpp updates.cpp
+    HEADERS catalog.h installer.h operation.h transaction.h updates.h
 )
 
 if(BUILD_TESTING)

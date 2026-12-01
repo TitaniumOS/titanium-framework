@@ -96,21 +96,60 @@ void Transaction::start(const std::string& path)
 {
     m_transaction = Proxy(m_bus, kService, path, kTransactionInterface);
 
-    // PackageKit 1.3 sends the results in one Packages signal; older
-    // versions send a Package signal for each.
+    // PackageKit 1.3 sends the results in one Packages signal, every entry
+    // carrying its severity in its own field; versions before it sent a
+    // Package signal per package, with the severity packed into the info.
     m_matches.push_back(m_transaction.onSignal("Packages", [this](const Message& message) {
-        std::vector<std::tuple<uint32_t, std::string, std::string>> entries;
+        std::vector<std::tuple<uint32_t, uint32_t, std::string, std::string>> entries;
         if (!message.read(entries) || !onPackages)
             return;
         std::vector<Package> packages;
-        for (auto& [info, id, summary] : entries)
-            packages.push_back({std::move(id), std::move(summary), info});
+        for (auto& [info, severity, id, summary] : entries) {
+            Package package;
+            package.id = std::move(id);
+            package.summary = std::move(summary);
+            package.info = (info & 0xffff) | (severity << 16);
+            packages.push_back(std::move(package));
+        }
         onPackages(packages);
     }));
     m_matches.push_back(m_transaction.onSignal("Package", [this](const Message& message) {
         Package package;
         if (message.read(package.info, package.id, package.summary) && onPackages)
             onPackages({package});
+    }));
+    m_matches.push_back(m_transaction.onSignal("Details", [this](const Message& message) {
+        VariantMap data;
+        if (!message.read(data))
+            return;
+        Details details;
+        const auto string = [&data](const char* key) {
+            const auto it = data.find(key);
+            return it != data.end() ? it->second.value<std::string>() : std::string();
+        };
+        details.id = string("package-id");
+        details.summary = string("summary");
+        details.description = string("description");
+        details.license = string("license");
+        details.url = string("url");
+        if (const auto it = data.find("group"); it != data.end())
+            details.group = it->second.value<uint32_t>();
+        if (const auto it = data.find("size"); it != data.end())
+            details.size = it->second.value<uint64_t>();
+        if (const auto it = data.find("download-size"); it != data.end())
+            details.downloadSize = it->second.value<uint64_t>();
+        if (onDetails)
+            onDetails(details);
+    }));
+    m_matches.push_back(m_transaction.onSignal("ItemProgress", [this](const Message& message) {
+        ItemProgress item;
+        if (message.read(item.id, item.status, item.percentage) && onItemProgress)
+            onItemProgress(item);
+    }));
+    m_matches.push_back(m_transaction.onSignal("RepoDetail", [this](const Message& message) {
+        Repository repository;
+        if (message.read(repository.id, repository.description, repository.enabled) && onRepository)
+            onRepository(repository);
     }));
     m_matches.push_back(m_transaction.onSignal("ErrorCode", [this](const Message& message) {
         uint32_t code = 0;

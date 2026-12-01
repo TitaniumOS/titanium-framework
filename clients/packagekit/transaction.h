@@ -17,12 +17,48 @@ struct Package
     // PackageKit's id: "name;version;arch;repository".
     std::string id;
     std::string summary;
-    // PK_INFO_ENUM in the low 16 bits; PackageKit 1.3 puts the update's
-    // severity in the high ones.
+    // PK_INFO_ENUM in the low 16 bits; PackageKit 1.3 reports the update's
+    // severity separately and it is kept in the high ones.
     uint32_t info = 0;
 
     std::string name() const;
     std::string version() const;
+};
+
+// One package's details, as GetDetails and GetDetailsLocal answer them.
+// Every field the daemon did not know stays empty or zero.
+struct Details
+{
+    std::string id;
+    std::string summary;
+    std::string description;
+    std::string license;
+    std::string url;
+    // PK_GROUP_ENUM, or 0 when unknown.
+    uint32_t group = 0;
+    // Bytes the package occupies installed; 0 when unknown.
+    uint64_t size = 0;
+    // Bytes to download, GetDetailsLocal of a local file among them;
+    // 0 when unknown.
+    uint64_t downloadSize = 0;
+};
+
+// One package's own progress inside a transaction, as ItemProgress reports.
+struct ItemProgress
+{
+    std::string id;
+    // PK_STATUS_ENUM of the package's step.
+    uint32_t status = 0;
+    // 0 to 100, or 101 while PackageKit does not know.
+    uint32_t percentage = 101;
+};
+
+// One configured repository, as GetRepoList answers them.
+struct Repository
+{
+    std::string id;
+    std::string description;
+    bool enabled = true;
 };
 
 // One PackageKit transaction: created on the daemon, given its hints, then
@@ -74,6 +110,12 @@ public:
     bool canCancel() const;
 
     std::function<void(const std::vector<Package>&)> onPackages;
+    // The details of the packages the method asked about, one signal each.
+    std::function<void(const Details&)> onDetails;
+    // One package inside the transaction moved on.
+    std::function<void(const ItemProgress&)> onItemProgress;
+    // One configured repository, from GetRepoList.
+    std::function<void(const Repository&)> onRepository;
     // The percentage, the status or whether it can be cancelled changed.
     std::function<void()> onChanged;
     // The last call; it may destroy the transaction.
