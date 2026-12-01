@@ -125,7 +125,11 @@ void Appearance::setColoredWindowControls(bool colored)
 
 int Appearance::accentColor() const
 {
-    return value<int32_t>("accentColor", 0);
+    // 7 is Titanium Silver, the appearance service's default accent; the
+    // client links only the toolkit's base library, so the constant is
+    // mirrored here rather than taken from the UI toolkit's theme header.
+    static constexpr int32_t kDefaultAccent = 7;
+    return value<int32_t>("accentColor", kDefaultAccent);
 }
 
 void Appearance::setAccentColor(int index)
