@@ -166,7 +166,7 @@ private:
             calls.push_back("Resolve " + std::to_string(filter) + " " + names.front());
             std::vector<PackageEntry> found;
             for (const PackageEntry& entry : known) {
-                if (std::get<1>(entry).rfind(names.front() + ";", 0) == 0)
+                if (std::get<2>(entry).rfind(names.front() + ";", 0) == 0)
                     found.push_back(entry);
             }
             object->emitSignal("Packages", found);
